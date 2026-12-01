@@ -58,3 +58,6 @@ app.*.map.json
 
 # Kotlin 增量缓存（Gradle 已忽略，但 .kotlin 是另一份）
 /android/.kotlin/
+
+# AI 工作记忆（含本机路径，不进仓库）
+/.workbuddy/
