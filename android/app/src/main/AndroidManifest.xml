@@ -1,0 +1,89 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- ============================ 蓝牙权限 ============================
+         权限必须按 API 版本分段声明，否则会出现「在 Android 12 上能连、
+         在 Android 10 上扫不到设备」这类只在特定机型复现的问题：
+
+         · API 31+（Android 12 起）：BLUETOOTH_SCAN / BLUETOOTH_CONNECT 是运行时权限，
+           旧的 BLUETOOTH / BLUETOOTH_ADMIN 在这两个版本上已被忽略。
+         · API 30 及以下：仍要旧权限，且**扫描**额外需要位置权限 ——
+           这是系统层面的绑定（BLE 广播可用于推断位置），不是我们的需求。
+
+         usesPermissionFlags="neverForLocation" 是我们**不要**位置能力时的正确声明：
+         它让 Android 12+ 不必弹位置授权（用户只看到「附近的设备」），
+         代价是系统可能过滤掉部分广播包。本项目按**设备名**过滤主机，
+         不解析广播内容，因此这个代价可以接受。
+         ============================================================== -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <!-- maxSdkVersion=30：仅为了在旧系统上能扫到广播；Android 12+ 由 neverForLocation 免除。 -->
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="30" />
+
+    <!-- ============================ 网络权限 ============================
+         LLM 服务商全部走 HTTPS（Dio）。Flutter 模板只把 INTERNET 写进
+         debug/profile 的 manifest —— release 必须在这里显式声明，否则
+         装出来的正式包所有网络请求直接失败（SocketException）。
+         普通权限：安装时授予，无需运行时申请。
+         ============================================================== -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- 明确声明依赖蓝牙硬件：没有 BLE 的设备不应被应用商店安装。
+         注意是 required="false" —— 应用在没有蓝牙的设备上仍可浏览/配置，
+         只是无法连接设备（设置页会给出说明）。 -->
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="false" />
+
+    <application
+        android:label="AOWU"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+    </queries>
+</manifest>

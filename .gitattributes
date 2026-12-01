@@ -1,0 +1,11 @@
+# 统一行尾：源码一律 LF（Windows 检出仍可正常工作），避免跨平台 diff 噪音。
+* text=auto eol=lf
+
+# 二进制资源不要做文本转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.jar binary
+*.jks binary
+*.keystore binary
