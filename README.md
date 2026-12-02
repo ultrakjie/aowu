@@ -1,104 +1,97 @@
-# DGLAB —— 大模型驱动的蓝牙脉冲设备控制 App（Flutter）
+# AOWU
 
-> 一个 Flutter 跨平台应用：在**对话**中让大模型理解用户指令，自主生成波形与强度参数，
-> 通过 BLE 实时下发给郊狼脉冲主机 V3（`47L121000`），并对全过程做安全约束。
+**把「想要什么感觉」说出来，剩下的交给 AI。**
 
-## 规划文档索引
+AOWU 是一个通过对话控制蓝牙脉冲设备的 Android 应用。你不需要懂频率、脉宽和强度曲线——
+只要描述想要的体验（「像海浪一样慢慢涌上来」「给我一段密集的雨」「先轻，然后突然加重」），
+AI 会自己设计波形、设定强度，并实时下发到设备上。
 
-| 文档 | 内容 | 读者 |
-| --- | --- | --- |
-| [docs/01-架构规划.md](docs/01-架构规划.md) | 需求范围、技术选型、分层架构、目录结构、关键设计决策 | 全体 |
-| [docs/02-蓝牙协议与波形引擎规格.md](docs/02-蓝牙协议与波形引擎规格.md) | B0/BF/B1 字节布局、频率压缩、强度解读、波形模型、合成器、调度合成、安全规则 | 协议/核心开发 |
-| [docs/03-大模型接入与工具调用规格.md](docs/03-大模型接入与工具调用规格.md) | Provider/Model/Role 三层配置、密钥存储、LLM 客户端、8 个 Function Calling 工具、多轮 tool loop、System Prompt | AI/后端接入 |
-| [docs/04-模块复用矩阵.md](docs/04-模块复用矩阵.md) | **使用 ≥2 次的模块全部封装**的清单与 Dart 接口契约 | 架构/评审 |
-| [docs/05-实施路线图与测试策略.md](docs/05-实施路线图与测试策略.md) | 6 阶段交付物与验收命令、测试金字塔、风险清单、环境坑位 | 项目管理 |
-| [docs/依赖清单.lock.md](docs/依赖清单.lock.md) | 实际解析出的依赖版本、未采用项及原因、升级注意 | 全体 |
+---
 
-## 当前进度
+## 它能做什么
 
-| 阶段 | 状态 |
+### 用说话代替调参
+
+- 接 **国内外 20+ 家主流大模型服务商**（OpenAI、DeepSeek、智谱、通义、火山方舟、Gemini、Grok…），
+  填一个 API Key 就能用；也支持本地部署的 Ollama / LM Studio，无需密钥。
+- **流式回复**：能看到 AI 一边说话一边改变输出。
+- 每次操作都会落成一张**工具卡片**——改了多少强度、放了哪段波形，清清楚楚。
+- 记得上下文，可以接着说「再强一点」「慢下来」「换个更密的」。
+
+### 四个内置角色，性格与权限都不同
+
+| 角色 | 它会做什么 |
 | --- | --- |
-| P0 需求与环境确认 | ✅ Flutter 3.47.3 / Dart 3.13.3 |
-| **P1 工程骨架 + 核心纯逻辑** | ✅ **`flutter analyze` 0 issue；`flutter test` 280 用例全绿** |
-| **P1+ LLM 配置层** | ✅ **24 家预置服务商（含小米 MiMo），端点写进回归测试** |
-| **P2 蓝牙核心层 + 平台配置** | ✅ **`flutter analyze` 0 issue；`flutter test` 410 用例全绿** |
-| **P2 设备页（扫描 / 状态 / 手动强度 / BF / 日志）** | ✅ **`flutter analyze` 0 issue；`flutter test` 491 用例全绿**（70 个页面层用例） |
-| 真机联调（郊狼 V3 + Android） | 🔄 进行中：已修「服务 UUID 对不上导致连不上」（改为按特征反查服务），全量 **511 用例全绿**；清单见 [docs/05](docs/05-实施路线图与测试策略.md) P2 验收节 |
-| P3–P6 | 未开始 |
+| 波形设计师 | 只设计波形，不碰强度 |
+| 陪练搭档 | 小步推进，跟着你的反馈走 |
+| 激情陪练 | 主动开长局、自己安排休息、休息末尾突然加码 |
+| 设备管家 | 只读状态，能急停，不改变输出 |
 
-页面层已落地（`lib/features/device/**` + `lib/shared/widgets/**` + `lib/routes/**`）：
+角色可以复制后改提示词、改工具权限，也可以从零新建一个完全属于自己的。
 
-```
-lib/
-├── providers/app_providers.dart   组合根：把跨 feature 的单例接线到一处（只依赖 core，不违反红线 1）
-├── routes/                        GoRouter + 路径常量
-├── app.dart / main.dart           MaterialApp.router + ProviderScope
-├── shared/widgets/                13 个可复用组件（签名见 docs/04 §2）
-├── shared/diagnostics/            协议层自检页（真机联调时随手验帧）
-└── features/device/
-    ├── domain/      device_scan_state / device_runtime_state / manual_control_state（打包快照值对象）
-    ├── data/        device_repository（上次设备 · BF 配置 · 自动重连开关）
-    ├── providers/   device_providers / manual_control_controller
-    └── presentation/ device_page · device_scan_page · device_log_page + 5 个面板
-```
+### 波形
 
-设备页能做的：扫描并连接 `47L121000` · 一键连接上次设备 · 断线退避重连（每次重连自动重写软上限
-并归零）· 双通道手动强度（± 档位 + 目标/实际双读数）· 一键急停（**不弹确认**）·
-BF 软上限与平衡参数（改完 → 预览 HEX → 确认写入）· 帧级日志开关 · 页面内日志尾部 + 独立日志页
-（按标签/级别筛选）· 演示模式（无设备也能走通全流程）。
+- 内置可直接播放的波形；AI 生成的每一段都会以缩略图留在对话里，随时回看。
+- 生成的波形可以存进**波形库**，之后重播、对比。
+- 播放中可以单独静音 A 或 B 通道，另一个通道继续。
+- 支持**按时间编排**：让 AI 写一份几分钟的计划（第 1 分钟渐强 → 第 3 分钟停 20 秒 →
+  第 3 分 20 秒来一波更猛的），到点自动执行，中途可随时取消。
 
-已落地的纯逻辑内核（全部有测试，可在无设备、无密钥环境下完整验证）：
+### 设备
 
-```
-lib/core/
-├── protocol/   coyote_frame_codec（B0/BF 编码 + B1 解码，6 组协议 golden）
-│               waveform_models（4 段不变量、越界即作废）
-│               freq_compressor（10–1000ms → 10–240 编码值）
-│               strength_parse_mode / tick_scheduler（100ms 绝对对齐）
-│               b0_frame_composer（多生产者合成唯一帧）
-├── ble/        ble_constants / ble_transport（抽象 + BleLicenseMode）/ fake_ble_transport（测试替身）
-│               coyote_gatt_resolver（**按特征反查服务**，容忍 16 位/128 位 UUID 形态差异）
-│               fbp_ble_transport（flutter_blue_plus 2.x 真实现；插件只出现在这一个文件）
-│               safety_config / safety_guard（夹紧 · 限速 · 波形净化 · 急停 · 会话超时）
-│               strength_handshake（序列号门控 + 500ms 超时兜底 + 停摆保护）
-│               ble_connection_manager（扫描 · 连接 · 退避重连 · **唯一写帧路径**）
-├── logging/    app_logger / log_entry（环形缓冲 + minLevel 前置过滤 + 同步广播流 + LogTags 常量）
-├── llm/        llm_endpoints（baseUrl 规范化 + 端点拼接 + 明文传输检测）
-│               llm_provider / llm_model（值对象，**不含密钥明文**）
-│               provider_presets（24 家服务商：端点 / 申请入口 / Key 前缀 / 种子模型）
-├── error/      result / app_failure（sealed）
-├── theme/      app_theme（AppColors 语义色 + 单一浅色主题）
-└── utils/      hex / json_coerce / debouncer / id_generator
-```
+- 支持郊狼脉冲主机 V3（蓝牙名 `47L121000`），Android 8.0 及以上。
+- 扫描连接、记住上次设备、断线自动重连（重连即重写软上限并归零）。
+- 双通道独立强度，目标值与实际值双读数，电量显示，帧级日志可选。
+- **没有设备也能用**：打开「演示模式」，整条流程照常跑通，只是作用在虚拟设备上。
 
-整条「协议编解码 → 帧合成 → 安全裁决 → 100ms 下发 → 握手对账 → 断线重连」链路
-已能在 `FakeBleTransport` + `fake_async` 上完整跑通；真机联调（郊狼 V3 主机 + Android 手机）
-清单见 [docs/05](docs/05-实施路线图与测试策略.md) 的 P2 验收节。
+---
 
-## 环境基线
+## 安全是设计的一部分
 
-- Flutter **3.47.3** (stable) / Dart **3.13.3**，SDK：`C:\Users\lovek\fvm\default`
-- 目标平台：**Android 8.0+ / iOS 14+**（BLE 外设写+通知的稳定平台）
-- 状态管理：**Riverpod 3.4.3**；路由：**GoRouter 18.0.1**；BLE：**flutter_blue_plus 2.3.13**；网络：**Dio 5.11.1**
-  （完整版本清单见 [docs/依赖清单.lock.md](docs/依赖清单.lock.md)）
+这类设备没有「撤销」键，所以约束写进了每一条输出路径：
 
-> ⚠️ Riverpod 是 **3.x**，与网上大量 2.x 教程不兼容。动手写 provider 前务必读
-> `01-架构规划.md` §2.1 的「三个行为陷阱」——尤其是 **provider 会被暂停** 与
-> **失败自动重试**，这两条直接影响 100ms 帧循环与安全停机。
+| 机制 | 作用 |
+| --- | --- |
+| **强度上限** | A/B 各自设上限，任何来源（AI、手动、定时计划）都被夹紧，超限直接拒绝 |
+| **爬升限速** | 限制每 100ms 的最大变化量，避免「一帧从 0 冲到顶」 |
+| **会话租约** | AI 每次只能申请一小段授权（默认 30 秒），到期不续期即归零 |
+| **单次最长输出** | 一次连续输出最多 60 分钟，到点强制停止 |
+| **一键急停** | 任何页面都能按，不弹确认、不需要连接、不会恢复按停前的强度 |
+| **断线归零** | 连接一断立刻归零，并停止帧循环 |
+| **暂停** | 临时中断时保留波形位置与强度，继续时接着走，暂停期间不消耗授权 |
 
-> 桌面端（Windows/macOS）与 Web 端的 BLE 能力受限，不在本期范围；相关抽象层已预留，后续可扩展。
+---
 
-## 一句话架构
+## 开始使用
 
-```
-用户输入 ──► ChatNotifier ──► LLM(tools) ──► ToolRegistry ──► WaveformSynthesizer ──► WavePattern
-                                                    │                                      │
-                                                    ▼                                      ▼
-                                              SafetyGuard ◄────────────────────── B0FrameComposer
-                                                                                       │
-                                                                          TickScheduler(100ms)
-                                                                                       │
-                                                                            BleConnectionManager
-                                                                                       │
-                                                                                  脉冲主机 V3
-```
+1. **配置模型**：打开应用，跟着向导选一个服务商、填 API Key（本地模型可跳过密钥）。
+2. **连接设备**：设备页扫描并连接 `47L121000`，首次连接会写入软上限。
+3. **开始对话**：回到对话页，选一个角色，直接说想要什么感觉。
+
+没有设备时，先在设置里打开「演示模式」体验完整流程。
+
+---
+
+## 隐私
+
+- API Key 保存在系统加密存储（Android Keystore），不上传、不写入日志。
+- 对话内容只发送给你自己配置的服务商，应用本身不经过任何中转服务器。
+- 波形、角色、会话记录全部保存在本机，卸载即清除。
+
+---
+
+## 免责声明
+
+本项目是个人娱乐工具，不构成任何医疗建议或治疗用途。
+使用者需自行确认设备的正确使用方法，并对自己的使用强度与时长负责。
+**如有任何不适，请立即停止使用。**
+
+---
+
+## 面向开发者
+
+实现细节与设计决策在 `docs/` 目录：
+
+- [`docs/02`](docs/02-蓝牙协议与波形引擎规格.md) — BLE 协议、帧格式、波形引擎
+- [`docs/03`](docs/03-大模型接入与工具调用规格.md) — 模型接入、工具定义、多轮调用
+- [`docs/01`](docs/01-架构规划.md) — 分层架构与关键取舍
