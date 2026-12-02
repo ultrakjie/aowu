@@ -190,7 +190,7 @@ void main() {
     });
 
     test('「陪练搭档」是除 set_soft_limit 外的 10 个工具', () {
-      expect(BuiltinRoles.companion.enabledTools, hasLength(10));
+      expect(BuiltinRoles.companion.enabledTools, hasLength(12));
       expect(BuiltinRoles.companion.enabledTools.contains(ToolNames.setStrength), isTrue);
     });
 
@@ -201,7 +201,7 @@ void main() {
 
     test('「激情陪练」拥有全部编排能力（除改软上限），且能调强度', () {
       final tools = BuiltinRoles.intense.enabledTools;
-      expect(tools, hasLength(10));
+      expect(tools, hasLength(12));
       expect(tools, isNot(contains(ToolNames.setSoftLimit)));
       expect(tools, contains(ToolNames.setStrength), reason: '它要能主动加码');
       expect(tools, contains(ToolNames.scheduleOutputPlan), reason: '按时间编排休息与突袭靠计划');
@@ -246,9 +246,9 @@ void main() {
   });
 
   group('ToolNames', () {
-    test('11 个工具、名字唯一、顺序与 docs/03 §5 一致', () {
-      expect(ToolNames.all, hasLength(11));
-      expect(ToolNames.all.toSet(), hasLength(11));
+    test('13 个工具、名字唯一、顺序与 docs/03 §5 一致', () {
+      expect(ToolNames.all, hasLength(13));
+      expect(ToolNames.all.toSet(), hasLength(13));
       expect(ToolNames.all.first, 'device_get_status');
       expect(ToolNames.all.last, 'emergency_stop');
     });

@@ -19,6 +19,7 @@ import '../features/settings/presentation/safety_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/settings/presentation/setup_wizard_page.dart';
 import '../features/waveform/presentation/waveform_detail_page.dart';
+import '../features/waveform/presentation/waveform_editor_page.dart';
 import '../features/waveform/presentation/waveform_library_page.dart';
 import '../shared/diagnostics/protocol_self_check_page.dart';
 import '../shared/widgets/empty_state.dart';
@@ -91,6 +92,17 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 name: RouteNames.waveformLibrary,
                 builder: (context, state) => const WaveformLibraryPage(),
                 routes: <RouteBase>[
+                  GoRoute(
+                    path: 'edit',
+                    name: RouteNames.waveformEdit,
+                    builder: (context, state) {
+                      // `extra` 为空 = 新建；传 WavePattern = 编辑它（保存时沿用其 id）。
+                      final extra = state.extra;
+                      return WaveformEditorPage(
+                        pattern: extra is WavePattern ? extra : null,
+                      );
+                    },
+                  ),
                   GoRoute(
                     path: 'detail',
                     name: RouteNames.waveformDetail,

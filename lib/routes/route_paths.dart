@@ -24,6 +24,9 @@ abstract final class RoutePaths {
   /// 波形详情（P3）。`extra` 传 `WavePattern`。
   static const String waveformDetail = '/waveform/detail';
 
+  /// 波形编辑（新建 / 修改）。`extra` 传要编辑的 `WavePattern`，为空即新建。
+  static const String waveformEdit = '/waveform/edit';
+
   /// 新手配置向导（全屏，独立于底部导航）—— 三步配好大模型。
   static const String setupWizard = '/setup';
 
@@ -73,4 +76,5 @@ abstract final class RouteNames {
   static const String protocolSelfCheck = 'protocolSelfCheck';
   static const String waveformLibrary = 'waveformLibrary';
   static const String waveformDetail = 'waveformDetail';
+  static const String waveformEdit = 'waveformEdit';
 }

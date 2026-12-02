@@ -246,6 +246,75 @@ final class _RiverpodWavePort implements WaveformControlPort {
       });
 
   @override
+  ToolResult savedList() {
+    final saved = _ref.read(waveformLibraryProvider);
+    return ToolResult.ok(<String, dynamic>{
+      'count': saved.length,
+      'items': <Map<String, dynamic>>[
+        for (final pattern in saved)
+          <String, dynamic>{
+            'id': pattern.id,
+            'name': pattern.name,
+            'frames': pattern.frames.length,
+            'duration_ms': pattern.duration.inMilliseconds,
+            'peakStrengthA': pattern.peakStrength(ChannelId.a),
+            'peakStrengthB': pattern.peakStrength(ChannelId.b),
+            'source': pattern.source.name,
+          },
+      ],
+      if (saved.isEmpty) 'note': '用户还没有保存任何波形；可以先用 play_waveform 生成一条',
+    });
+  }
+
+  @override
+  Future<ToolResult> playSaved({required String waveformId, Duration? holdFor}) async {
+    final id = waveformId.trim();
+    WavePattern? pattern;
+    for (final candidate in _ref.read(waveformLibraryProvider)) {
+      if (candidate.id == id) pattern = candidate;
+    }
+
+    if (pattern == null) {
+      return ToolResult.fail(
+        'waveform_not_found',
+        '没有 id 为「$id」的已保存波形',
+        hint: '先调用 list_saved_waveforms 拿到真实 id；不要凭空编造 id',
+      );
+    }
+    if (pattern.frames.isEmpty) {
+      return ToolResult.fail('waveform_empty', '这条波形没有帧数据，无法播放');
+    }
+
+    if (!_ref.read(deviceLinkProvider).isConnected) {
+      return ToolResult.ok(<String, dynamic>{
+        'waveformId': pattern.id,
+        'name': pattern.name,
+        'preview': true,
+        'note': '设备未连接：已确认这条波形存在，连接后可直接播放',
+      });
+    }
+
+    final started = _ref.read(wavePlaybackProvider.notifier).play(pattern, holdFor: holdFor);
+    if (!started.isOk) {
+      return ToolResult.fail(
+        'session_exhausted',
+        started.reason ?? '已达单次最长输出上限，未开始播放',
+        hint: '请告知用户需要先停止当前输出再重新开始；不要立即重试同一调用',
+      );
+    }
+
+    return ToolResult.ok(<String, dynamic>{
+      'waveformId': pattern.id,
+      'name': pattern.name,
+      'frames': pattern.frames.length,
+      'duration_ms': pattern.duration.inMilliseconds,
+      'looping': holdFor != null,
+      if (holdFor != null) 'hold_seconds': started.granted.inSeconds,
+      'note': '正在播放用户保存的波形（逐帧原样下发，未重新合成）',
+    });
+  }
+
+  @override
   Future<ToolResult> playSpec(Map<String, dynamic> waveformJson, {Duration? holdFor}) =>
       _play(waveformJson, holdFor: holdFor);
 

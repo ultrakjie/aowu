@@ -491,4 +491,14 @@ class _NoopWavePort implements WaveformControlPort {
   @override
   Future<ToolResult> renewPlayback({Duration? request}) async =>
       ToolResult.ok(<String, dynamic>{'granted_seconds': request?.inSeconds ?? 30});
+
+  @override
+  ToolResult savedList() => ToolResult.ok(<String, dynamic>{
+        'count': 0,
+        'items': const <Object>[],
+      });
+
+  @override
+  Future<ToolResult> playSaved({required String waveformId, Duration? holdFor}) async =>
+      ToolResult.fail('waveform_not_found', 'fake: 没有保存的波形');
 }

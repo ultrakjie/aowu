@@ -95,6 +95,15 @@ abstract interface class WaveformControlPort {
   ///
   /// [request] 为本次申请的时长；`null` 表示按配置的单次租约续。
   Future<ToolResult> renewPlayback({Duration? request});
+
+  /// `list_saved_waveforms`：用户保存的波形清单（含手动创建的）。
+  ToolResult savedList();
+
+  /// `play_saved_waveform`：按 id 播放用户保存的波形。
+  ///
+  /// 走这条路径时**不重新合成**：用户捏好的每一帧都原样下发，
+  /// 否则「我调好的那条」在播放时会被重新解释一遍，手感就变了。
+  Future<ToolResult> playSaved({required String waveformId, Duration? holdFor});
 }
 
 /// 输出计划控制端口。
@@ -237,6 +246,8 @@ class ToolRegistry {
     registry.register(_cancelOutputPlan());
     registry.register(_stopWaveform());
     registry.register(_listBuiltinWaveforms());
+    registry.register(_listSavedWaveforms());
+    registry.register(_playSavedWaveform());
     registry.register(_setSoftLimit());
     registry.register(_emergencyStop());
     return registry;
@@ -677,6 +688,53 @@ ToolDefinition _listBuiltinWaveforms() => ToolDefinition(
       },
       sideEffecting: false,
       handler: (args, ctx) async => ctx.wave.builtinList(),
+    );
+
+ToolDefinition _listSavedWaveforms() => ToolDefinition(
+      name: ToolNames.listSavedWaveforms,
+      description: '列出用户在应用里保存的波形（自己捏的、或之前把 AI 结果存下来的）。'
+          '返回每条波形的 id / 名称 / 帧数 / 峰值。'
+          '用户说「用我保存的那条」「放我之前存的那个」时先调用本工具拿到 id。',
+      parameters: <String, dynamic>{
+        'type': 'object',
+        'properties': <String, dynamic>{},
+        'required': <String>[],
+        'additionalProperties': false,
+      },
+      sideEffecting: false,
+      handler: (args, ctx) async => ctx.wave.savedList(),
+    );
+
+ToolDefinition _playSavedWaveform() => ToolDefinition(
+      name: ToolNames.playSavedWaveform,
+      description: '按 id 播放一条**用户保存的**波形（逐帧原样下发，不做重新合成）。'
+          'id 必须来自 list_saved_waveforms 的结果，不要自己编。'
+          '需要持续更久时传 hold_seconds，波形会循环到该时长。',
+      parameters: <String, dynamic>{
+        'type': 'object',
+        'properties': <String, dynamic>{
+          'waveform_id': <String, dynamic>{
+            'type': 'string',
+            'description': 'list_saved_waveforms 返回的 id',
+          },
+          'hold_seconds': <String, dynamic>{
+            'type': 'integer',
+            'minimum': 1,
+            'maximum': 3600,
+            'description': '循环输出到该时长（秒）；不传表示播一遍就停',
+          },
+        },
+        'required': <String>['waveform_id'],
+        'additionalProperties': false,
+      },
+      sideEffecting: true,
+      handler: (args, ctx) async {
+        final seconds = (args['hold_seconds'] as num?)?.toInt();
+        return ctx.wave.playSaved(
+          waveformId: args['waveform_id'] as String? ?? '',
+          holdFor: seconds == null ? null : Duration(seconds: seconds),
+        );
+      },
     );
 
 ToolDefinition _setSoftLimit() => ToolDefinition(

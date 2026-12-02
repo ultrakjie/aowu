@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/protocol/coyote_frame_codec.dart';
 import '../../../core/protocol/waveform_models.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/hex.dart';
 import '../../../providers/app_providers.dart';
+import '../../../routes/route_paths.dart';
 import '../../../shared/widgets/app_scaffold.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -89,6 +91,13 @@ class WaveformDetailPage extends ConsumerWidget {
           const SizedBox(height: 12),
           _FrameHexCard(pattern: resolved),
           const SizedBox(height: 12),
+          PrimaryButton(
+            label: '编辑参数',
+            icon: Icons.tune,
+            variant: PrimaryButtonVariant.secondary,
+            onPressed: () => context.goNamed(RouteNames.waveformEdit, extra: resolved),
+          ),
+          const SizedBox(height: 8),
           PrimaryButton(
             label: '另存为变体',
             icon: Icons.content_copy_outlined,

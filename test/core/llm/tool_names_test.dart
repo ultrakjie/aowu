@@ -8,8 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// 显示成裸的 `play_waveform_raw`，而那种界面看起来像是没做完。
 void main() {
   group('ToolNames 常量表', () {
-    test('all 有 11 个工具，且顺序与 docs/03 §5 一致', () {
-      expect(ToolNames.all, hasLength(11));
+    test('all 有 13 个工具，且顺序与 docs/03 §5 一致', () {
+      expect(ToolNames.all, hasLength(13));
       expect(ToolNames.all.first, ToolNames.deviceGetStatus);
       expect(ToolNames.all.last, ToolNames.emergencyStop);
     });

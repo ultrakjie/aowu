@@ -41,6 +41,20 @@ abstract final class ToolNames {
   /// 只读：列出内置波形。
   static const String listBuiltinWaveforms = 'list_builtin_waveforms';
 
+  /// 只读：列出用户保存的波形（含手动创建与 AI 生成后保存的）。
+  ///
+  /// 与 [listBuiltinWaveforms] 分开：内置是「官方数据、逐字节核对过」，
+  /// 用户波形是「他自己捏的」，两者的可信度与用途不同 ——
+  /// 模型引用错列表会让结果看起来对、实际放的不是那条。
+  static const String listSavedWaveforms = 'list_saved_waveforms';
+
+  /// 副作用：按 id 播放一条**用户保存的**波形（逐帧原样下发，不重新合成）。
+  ///
+  /// 为什么不是给 [playWaveform] 加一个可选 id 参数：
+  /// 「要么给 spec、要么给 id」是条件必填，模型极易只填一半然后得到
+  /// 一个含糊的失败；两个工具各自参数明确，失败信息也能指到具体原因。
+  static const String playSavedWaveform = 'play_saved_waveform';
+
   /// 副作用·高权限：修改设备软上限（**默认不注册**，见 docs/03 §10）。
   static const String setSoftLimit = 'set_soft_limit';
 
@@ -58,6 +72,8 @@ abstract final class ToolNames {
     cancelOutputPlan,
     stopWaveform,
     listBuiltinWaveforms,
+    listSavedWaveforms,
+    playSavedWaveform,
     setSoftLimit,
     emergencyStop,
   ];
@@ -99,6 +115,8 @@ abstract final class ToolNames {
     cancelOutputPlan: '取消自动计划',
     stopWaveform: '停止波形',
     listBuiltinWaveforms: '列出内置波形',
+    listSavedWaveforms: '列出我的波形',
+    playSavedWaveform: '播放我的波形',
     setSoftLimit: '修改设备软上限',
     emergencyStop: '急停',
   };
@@ -114,6 +132,8 @@ abstract final class ToolNames {
     cancelOutputPlan: '停止自动计划，不再按时间轴下发新动作',
     stopWaveform: '停止波形播放，不影响当前手动强度',
     listBuiltinWaveforms: '只读：列出内置波形及其风格说明',
+    listSavedWaveforms: '只读：列出你保存的波形（自己捏的或存下来的 AI 结果）',
+    playSavedWaveform: '按 id 播放你保存的波形，逐帧原样下发；可选循环到指定时长',
     setSoftLimit: '⚠️ 高权限：改的是设备**持久**配置，写入即生效且设备不回报。默认不注册给模型',
     emergencyStop: '输出归零。任何角色都**永远**拥有它，且不可被白名单关掉',
   };

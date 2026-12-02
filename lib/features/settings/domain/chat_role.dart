@@ -229,6 +229,8 @@ abstract final class BuiltinRoles {
     enabledTools: <String>{
       ToolNames.deviceGetStatus,
       ToolNames.listBuiltinWaveforms,
+      ToolNames.listSavedWaveforms,
+      ToolNames.playSavedWaveform,
       ToolNames.playWaveform,
       ToolNames.playWaveformRaw,
       ToolNames.renewPlayback,
@@ -259,6 +261,9 @@ abstract final class BuiltinRoles {
       ToolNames.cancelOutputPlan,
       ToolNames.stopWaveform,
       ToolNames.listBuiltinWaveforms,
+      // 保存的自定义波形是用户自己的资产，能播波形的角色都要能用。
+      ToolNames.listSavedWaveforms,
+      ToolNames.playSavedWaveform,
       ToolNames.emergencyStop,
     },
     strengthPolicy: AiStrengthPolicy.auto,
@@ -286,6 +291,9 @@ abstract final class BuiltinRoles {
       ToolNames.cancelOutputPlan,
       ToolNames.stopWaveform,
       ToolNames.listBuiltinWaveforms,
+      // 保存的自定义波形是用户自己的资产，能播波形的角色都要能用。
+      ToolNames.listSavedWaveforms,
+      ToolNames.playSavedWaveform,
       ToolNames.emergencyStop,
     },
     strengthPolicy: AiStrengthPolicy.auto,

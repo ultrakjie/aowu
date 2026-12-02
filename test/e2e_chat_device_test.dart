@@ -185,7 +185,7 @@ void main() {
     // 请求体带工具 schema（陪练搭档 10 个）。
     final firstBody = adapter.bodies.first! as Map<String, dynamic>;
     final tools = firstBody['tools']! as List<dynamic>;
-    expect(tools, hasLength(10));
+    expect(tools, hasLength(12));
 
     // 会话已落盘。
     final sessions = await container.read(chatSessionRepositoryProvider).index();

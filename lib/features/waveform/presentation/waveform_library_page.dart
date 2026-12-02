@@ -27,6 +27,13 @@ class WaveformLibraryPage extends ConsumerWidget {
 
     return AppScaffold(
       title: '波形库',
+      actions: <Widget>[
+        IconButton(
+          tooltip: '新建波形',
+          icon: const Icon(Icons.add),
+          onPressed: () => context.goNamed(RouteNames.waveformEdit),
+        ),
+      ],
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
@@ -45,13 +52,17 @@ class WaveformLibraryPage extends ConsumerWidget {
           const SizedBox(height: 12),
           SectionCard(
             title: '我的波形',
-            subtitle: 'AI 生成的结果或内置波形的变体，都会出现在这里',
+            subtitle: 'AI 生成的结果、内置波形的变体、自己捏的波形，都会出现在这里',
+            trailing: TextButton(
+              onPressed: () => context.goNamed(RouteNames.waveformEdit),
+              child: const Text('新建', style: TextStyle(fontSize: 12)),
+            ),
             children: mine.isEmpty
                 ? <Widget>[
                     const EmptyState(
                       icon: Icons.waves_outlined,
                       title: '还没有保存的波形',
-                      description: '在对话里让 AI 生成一条，或在波形详情页「另存为变体」',
+                      description: '点右上角「＋」自己捏一条，或在对话里让 AI 生成后保存',
                     ),
                   ]
                 : <Widget>[
@@ -124,6 +135,13 @@ class _PatternTile extends ConsumerWidget {
                 ],
               ),
             ),
+            if (pattern.source != WavePatternSource.builtin)
+              IconButton(
+                tooltip: '编辑',
+                onPressed: () => context.goNamed(RouteNames.waveformEdit, extra: pattern),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                color: AppColors.neutral,
+              ),
             IconButton(
               tooltip: isPlaying ? '停止' : '播放',
               onPressed: pattern.frames.isEmpty

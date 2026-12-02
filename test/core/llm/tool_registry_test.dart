@@ -20,7 +20,7 @@ void main() {
   ToolContext ctx() => ToolContext(device: device, wave: wave);
 
   group('注册表', () {
-    test('默认注册全部 11 个工具', () {
+    test('默认注册全部 13 个工具', () {
       for (final name in ToolNames.all) {
         expect(registry.contains(name), isTrue, reason: '缺少工具 $name');
       }
@@ -125,6 +125,31 @@ void main() {
         allowed: ToolNames.all.toSet(),
       );
       expect(wave.lastSpec?['name'], '兜底');
+    });
+
+    test('list_saved_waveforms → wave.savedList()', () async {
+      final result = await registry.dispatch(
+        ToolNames.listSavedWaveforms,
+        <String, dynamic>{},
+        ctx(),
+        allowed: ToolNames.all.toSet(),
+      );
+      expect(wave.calls, <String>['savedList']);
+      final json = result.toJson();
+      expect(json['ok'], isTrue);
+      expect((json['items'] as List<dynamic>).single['id'], 'saved_1');
+    });
+
+    test('play_saved_waveform → wave.playSaved()，hold_seconds 被解析成 Duration', () async {
+      final result = await registry.dispatch(
+        ToolNames.playSavedWaveform,
+        <String, dynamic>{'waveform_id': 'saved_1', 'hold_seconds': 180},
+        ctx(),
+        allowed: ToolNames.all.toSet(),
+      );
+      expect(wave.calls, <String>['playSaved']);
+      expect(wave.lastHold, const Duration(seconds: 180));
+      expect(result.toJson()['ok'], isTrue);
     });
 
     test('list_builtin_waveforms → wave.builtinList()', () async {
@@ -307,6 +332,24 @@ class _FakeWavePort implements WaveformControlPort {
     lastSpec = waveformJson;
     lastHold = holdFor;
     return ToolResult.ok(<String, dynamic>{'waveformId': 'wf_1', 'name': '测试波'});
+  }
+
+  @override
+  ToolResult savedList() {
+    calls.add('savedList');
+    return ToolResult.ok(<String, dynamic>{
+      'count': 1,
+      'items': <Map<String, dynamic>>[
+        <String, dynamic>{'id': 'saved_1', 'name': '我捏的', 'frames': 20},
+      ],
+    });
+  }
+
+  @override
+  Future<ToolResult> playSaved({required String waveformId, Duration? holdFor}) async {
+    calls.add('playSaved');
+    lastHold = holdFor;
+    return ToolResult.ok(<String, dynamic>{'waveformId': waveformId, 'name': '我捏的'});
   }
 
   @override
