@@ -1,10 +1,21 @@
-# AOWU
+<p align="center">
+  <img src="docs/assets/logo.png" width="128" alt="AOWU logo">
+</p>
 
-**把「想要什么感觉」说出来，剩下的交给 AI。**
+<h1 align="center">AOWU</h1>
+
+<p align="center"><strong>把「想要什么感觉」说出来，剩下的交给 AI。</strong></p>
 
 AOWU 是一个通过对话控制蓝牙脉冲设备的 Android 应用。你不需要懂频率、脉宽和强度曲线——
 只要描述想要的体验（「像海浪一样慢慢涌上来」「给我一段密集的雨」「先轻，然后突然加重」），
 AI 会自己设计波形、设定强度，并实时下发到设备上。
+
+---
+
+> ⚠️ **本项目代码完全由 AI 生成，未经过人工审计，请谨慎使用。**
+>
+> 蓝牙控制协议来自 [dungeonlab-open/dglab-bluetooth-protocol](https://github.com/dungeonlab-open/dglab-bluetooth-protocol)，
+> 目前只做了 **郊狼脉冲主机 V3** 的适配，其他型号与固件未经测试。
 
 ---
 
