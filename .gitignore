@@ -61,3 +61,6 @@ app.*.map.json
 
 # AI 工作记忆（含本机路径，不进仓库）
 /.workbuddy/
+
+# 本地发布产物（APK 等二进制，不进仓库）
+/dist/
