@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
+import 'providers/output_notification_sync.dart';
 import 'routes/app_router.dart';
 
 /// 应用根组件。
@@ -14,6 +15,11 @@ class DglabApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // 保活：连接期间把输出状态同步到 Android 常驻通知，并借前台服务
+    // 让进程在后台/锁屏时不被回收（否则锁屏几分钟输出就断了）。
+    // 放在根组件 watch 一次即可 —— 它没有界面，只依赖状态变化。
+    ref.watch(outputNotificationSyncProvider);
+
     return MaterialApp.router(
       title: 'AOWU',
       debugShowCheckedModeBanner: false,

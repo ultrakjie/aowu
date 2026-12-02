@@ -36,6 +36,17 @@
          ============================================================== -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- ============================ 前台服务 ============================
+         退到后台/锁屏后仍要保持 BLE 输出：没有前台服务，系统会把进程当普通
+         后台进程回收，表现为「锁屏几分钟回来输出已经停了」。
+         connectedDevice 是 Android 14 要求的类型（本服务保活的正是 BLE 连接），
+         缺失会在 startForeground 时抛 MissingForegroundServiceTypeException。
+         POST_NOTIFICATIONS 是 Android 13+ 的运行时权限，仅影响通知可见性。
+         ============================================================== -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- 明确声明依赖蓝牙硬件：没有 BLE 的设备不应被应用商店安装。
          注意是 required="false" —— 应用在没有蓝牙的设备上仍可浏览/配置，
          只是无法连接设备（设置页会给出说明）。 -->
@@ -74,6 +85,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- 输出期间的前台服务：保活 + 常驻通知（不带蓝牙逻辑，连接仍在 Flutter 侧）。 -->
+        <service
+            android:name=".OutputForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
